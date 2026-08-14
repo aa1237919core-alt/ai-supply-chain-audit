@@ -1,0 +1,20 @@
+{
+  "name": "ai-supply-chain-audit",
+  "interface": {
+    "displayName": "AI Supply-Chain Audit"
+  },
+  "plugins": [
+    {
+      "name": "ai-supply-chain-audit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/ai-supply-chain-audit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Security"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# PowerShell and test output
+*.clixml
+*.tmp
+*.log
+
+# Local audit state and generated reports
+state/
+reports/
+evidence/
+artifacts/
+.omo/
+
+# Editor and operating-system files
+.vscode/
+.vs/
+*.user
+Thumbs.db
+Desktop.ini
+
+# Never commit local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key

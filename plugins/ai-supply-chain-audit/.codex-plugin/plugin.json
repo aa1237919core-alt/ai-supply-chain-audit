@@ -1,0 +1,34 @@
+{
+  "name": "ai-supply-chain-audit",
+  "version": "0.1.0",
+  "description": "A consent-based static audit helper for local AI tool integrations on Windows.",
+  "author": {
+    "name": "aa1237919core-alt"
+  },
+  "homepage": "https://github.com/aa1237919core-alt/ai-supply-chain-audit",
+  "repository": "https://github.com/aa1237919core-alt/ai-supply-chain-audit",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "supply-chain",
+    "audit",
+    "windows",
+    "ai-tools"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AI Supply-Chain Audit",
+    "shortDescription": "Consent-based static auditing for local AI tool integrations on Windows.",
+    "longDescription": "Discovers selected local AI tool configuration and extension metadata, then produces evidence-backed static findings. It is not a malware prevention product or a universal pre-install gate.",
+    "developerName": "aa1237919core-alt",
+    "category": "Security",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Audit selected local AI integrations without exposing secrets.",
+      "Explain the audit scope, findings, and limitations.",
+      "Review a changed AI extension configuration on Windows."
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse PowerShell and run repository tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scriptRoot = 'plugins/ai-supply-chain-audit/skills/ai-supply-chain-audit/scripts'
+          $scripts = Get-ChildItem -Path $scriptRoot -Recurse -Filter *.ps1 -File
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile(
+              $script.FullName,
+              [ref] $tokens,
+              [ref] $errors
+            )
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error "$($script.FullName): $($_.Message)" }
+              throw "PowerShell parse failed: $($script.FullName)"
+            }
+          }
+
+          $testRunner = Join-Path $scriptRoot 'run-tests.ps1'
+          if (-not (Test-Path -LiteralPath $testRunner)) {
+            throw "Expected portable test runner was not found: $testRunner"
+          }
+          & $testRunner -Root $scriptRoot
+          if (-not $?) {
+            throw 'Repository tests failed.'
+          }
+
+      - name: Validate plugin and skill metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pluginRoot = 'plugins/ai-supply-chain-audit'
+          $manifestPath = Join-Path $pluginRoot '.codex-plugin/plugin.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $requiredManifestFields = 'name', 'version', 'description', 'author', 'skills', 'interface'
+          foreach ($field in $requiredManifestFields) {
+            if ($null -eq $manifest.$field -or [string]::IsNullOrWhiteSpace([string] $manifest.$field)) {
+              throw "Plugin manifest is missing $field."
+            }
+          }
+          if ($manifest.name -ne 'ai-supply-chain-audit') { throw 'Plugin name must match the skill package.' }
+          if ($manifest.version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') { throw 'Plugin version is not semver.' }
+          if ($manifest.skills -ne './skills/') { throw 'Plugin skills path must be ./skills/.' }
+          if ($manifest.author.name -ne 'aa1237919core-alt') { throw 'Unexpected publisher identity.' }
+
+          $marketplace = Get-Content -LiteralPath '.agents/plugins/marketplace.json' -Raw | ConvertFrom-Json
+          $entry = @($marketplace.plugins | Where-Object { $_.name -eq 'ai-supply-chain-audit' })
+          if ($entry.Count -ne 1) { throw 'Marketplace must contain one AI Supply-Chain Audit entry.' }
+          if ($entry[0].source.source -ne 'local' -or $entry[0].source.path -ne './plugins/ai-supply-chain-audit') {
+            throw 'Marketplace plugin source must use the standard repository layout.'
+          }
+          if ($entry[0].policy.installation -ne 'AVAILABLE' -or $entry[0].policy.authentication -ne 'ON_INSTALL') {
+            throw 'Marketplace policy is incomplete.'
+          }
+
+          $skillPath = Join-Path $pluginRoot 'skills/ai-supply-chain-audit/SKILL.md'
+          $agentPath = Join-Path $pluginRoot 'skills/ai-supply-chain-audit/agents/openai.yaml'
+          foreach ($path in $skillPath, $agentPath) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "Required skill file is missing: $path" }
+          }
+          $skill = Get-Content -LiteralPath $skillPath -Raw
+          if ($skill -notmatch '^---\r?\nname: ai-supply-chain-audit\r?\n') { throw 'Skill front matter is invalid.' }
+          if ($skill -match '\[TODO:|TODO:') { throw 'Skill contains a placeholder.' }
+          $agent = Get-Content -LiteralPath $agentPath -Raw
+          foreach ($requiredYamlField in 'display_name:', 'short_description:', 'default_prompt:') {
+            if ($agent -notmatch [regex]::Escape($requiredYamlField)) { throw "Agent metadata is missing $requiredYamlField" }
+          }
+
+          $references = Get-ChildItem -Path (Join-Path $pluginRoot 'skills/ai-supply-chain-audit/references') -Filter *.md -File
+          if ($references.Count -lt 4) { throw 'Expected the four public audit reference documents.' }
+          Write-Host 'Plugin and skill metadata validation passed.'

@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Supply-Chain Audit"
+  short_description: "Review selected local AI integrations on Windows"
+  default_prompt: "Use $ai-supply-chain-audit to perform a scoped static review of selected local AI tool integrations without exposing secrets. State evidence and limitations clearly."
